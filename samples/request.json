@@ -1,0 +1,21 @@
+{
+  "sarif": {
+    "version": "2.1.0",
+    "runs": [{
+      "tool": {"driver": {"name": "CodeQL", "rules": [
+        {"id": "demo/style", "properties": {"security-severity": "4.5"}}
+      ]}},
+      "results": [{
+        "ruleId": "demo/style",
+        "message": {"text": "Synthetic Python example"},
+        "locations": [{"physicalLocation": {
+          "artifactLocation": {"uri": "src/example.py"}, "region": {"startLine": 8}
+        }}]
+      }]
+    }]
+  },
+  "guardpost": [
+    {"rule": "demo/style", "file": "./src/example.py", "line": 8, "severity": "high", "message": "Synthetic overlap"},
+    {"rule": "demo/name", "file": "main.js", "line": 4, "severity": "low", "message": "Synthetic JavaScript example"}
+  ]
+}

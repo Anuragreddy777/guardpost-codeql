@@ -1,0 +1,63 @@
+{
+  "status": "imported",
+  "findings": [
+    {
+      "rule": "demo/style",
+      "file": "src/example.py",
+      "line": 8,
+      "severity": "high",
+      "evidence": {
+        "codeql": [
+          {
+            "rule": "demo/style",
+            "file": "src/example.py",
+            "line": 8,
+            "message": "Synthetic Python example",
+            "severity": "medium",
+            "recommendation": null,
+            "documentation": null,
+            "tags": []
+          }
+        ],
+        "guardpost": [
+          {
+            "rule": "demo/style",
+            "file": "./src/example.py",
+            "line": 8,
+            "severity": "high",
+            "message": "Synthetic overlap"
+          }
+        ]
+      }
+    },
+    {
+      "rule": "demo/name",
+      "file": "main.js",
+      "line": 4,
+      "severity": "low",
+      "evidence": {
+        "guardpost": [
+          {
+            "rule": "demo/name",
+            "file": "main.js",
+            "line": 4,
+            "severity": "low",
+            "message": "Synthetic JavaScript example"
+          }
+        ]
+      }
+    }
+  ],
+  "summary": {
+    "total": 2,
+    "severity": {
+      "high": 1,
+      "low": 1
+    }
+  },
+  "comparison": {
+    "both": 1,
+    "codeql_only": 0,
+    "guardpost_only": 1
+  }
+}
