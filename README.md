@@ -60,3 +60,7 @@ With the dashboard running, Playwright and Chromium installed, run
 This optional test contacts GitHub for two public example inventories, runs the fixed local CodeQL checks, and adds a sample report to local history. It verifies the two exports and checks for horizontal overflow on small screens. It does not send the test sources or reports to GitHub.
 
 Set `GUARDPOST_TEST_REPO` to an accessible owner/repository slug to include a private multi-language GuardPost checkout in the browser inventory test. Git Credential Manager must already be signed in. Never store credentials in this repository.
+
+## License
+
+GuardPost is released under the [MIT License](LICENSE). GitHub CodeQL is a separate dependency governed by its [own terms](https://github.com/github/codeql-cli-binaries/blob/main/LICENSE.md).
