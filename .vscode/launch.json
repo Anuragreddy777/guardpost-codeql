@@ -1,6 +1,20 @@
 {
   "version": "0.2.0",
   "configurations": [
-    {"name":"GuardPost · Local dashboard","type":"debugpy","request":"launch","program":"${workspaceFolder}/app.py","console":"integratedTerminal"}
+    {
+      "name": "GuardPost · Local dashboard",
+      "type": "debugpy",
+      "request": "launch",
+      "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "program": "${workspaceFolder}/app.py",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "redirectOutput": true,
+      "serverReadyAction": {
+        "action": "openExternally",
+        "pattern": "Running on (http://127[.]0[.]0[.]1:51873)",
+        "uriFormat": "%s/"
+      }
+    }
   ]
 }

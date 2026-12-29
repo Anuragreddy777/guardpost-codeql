@@ -1,0 +1,17 @@
+[
+  {
+    "rule": "py/request-without-cert-validation",
+    "file": "example.py",
+    "line": 4,
+    "severity": "medium",
+    "message": "Synthetic GuardPost match for the Python certificate check."
+  },
+  {
+    "rule": "demo/documentation",
+    "file": "label.ts",
+    "line": 1,
+    "severity": "low",
+    "message": "Synthetic example of a finding reported only by GuardPost.",
+    "recommendation": "Document the example label."
+  }
+]

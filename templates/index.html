@@ -8,29 +8,59 @@
 </head>
 <body>
 <header><div class="bar">
-<strong><svg viewBox="0 0 32 34" aria-hidden="true"><path d="M16 1 30 7v9Q29 25 16 33 3 25 2 16V7Z" fill="#131f38"/><path d="m8 13 8-4 8 4m-16 5 8 4 8-4m-8 4v5" stroke="#78eed6" stroke-width="2.5" fill="none"/></svg>GuardPost</strong>
-<span class="workspace">Local workspace</span><span id="health">Checking CodeQL</span>
+<strong><svg viewBox="0 0 32 34" aria-hidden="true"><path d="M16 1 30 7v9Q29 25 16 33 3 25 2 16V7Z" fill="#6145d7"/><path d="m8 13 8-4 8 4m-16 5 8 4 8-4m-8 4v5" stroke="white" stroke-width="2.5" fill="none"/></svg>GuardPost</strong>
+<span id="health">Checking CodeQL</span>
+<button data-open="archive"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v6l4 2"/></svg>History</button>
 </div></header>
 <main>
-<div class="heading"><h1>Repository overview</h1><div class="actions">
-<button data-open="github">GitHub inventory</button><button data-open="upload">Import report</button><button data-open="scan" class="primary">Run checks</button>
-</div></div>
-<p id="status" role="status" hidden></p>
 <section class="hero" aria-label="Selected report">
-<svg id="terrain" aria-hidden="true" viewBox="0 0 640 230" preserveAspectRatio="xMidYMid slice"></svg>
-<div class="heroText"><div id="scope"></div><h2 id="project">Loading reports…</h2><div id="revision"></div></div>
+<svg id="terrain" aria-hidden="true" viewBox="0 0 640 280" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="silk" x1="0" y1="0" x2=".85" y2=".4"><stop stop-color="#7b63ff"/><stop offset=".6" stop-color="#b2a6ff"/><stop offset="1" stop-color="#65defe"/></linearGradient>
+<linearGradient id="glass" x1="0" x2=".8" y2="1"><stop stop-color="#ceccff" stop-opacity=".85"/><stop offset=".5" stop-color="#644af1" stop-opacity=".9"/><stop offset="1" stop-color="#222061"/></linearGradient>
+<path id="crest" d="M0-89 80-57v53Q80 57 0 98Q-80 57-80-4v-53Z"/>
+</defs>
+<g id="ribbon" stroke="url(#silk)" fill="none" stroke-width=".9"></g>
+<g transform="translate(425 135) rotate(12) skewY(-9)" stroke="#bcb6ff" stroke-width="1.7">
+<use href="#crest" x="17" y="7" fill="#5345ce" stroke="#93edff"/>
+<use href="#crest" x="9" y="4" fill="#302377"/>
+<use href="#crest" fill="url(#glass)" stroke="#eeefff" stroke-width="2.4"/>
+<use href="#crest" transform="scale(.83)" fill="none" opacity=".65"/>
+<path d="m-34 -16 34-17 34 17M-34 6 0 23 34 6M0 23v20" stroke="white" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g></svg>
+<div class="heroText">
+<div id="scope">Local workspace</div><h1 id="project">Loading reports…</h1><div id="revision"></div>
+<div class="actions">
+<button data-open="scan" class="primary"><svg viewBox="0 0 24 24"><path d="m6 4 13 8-13 8Z" fill="currentColor"/></svg>Run checks</button>
+<button data-open="github"><svg viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M6 8v8m12-8q0 6-12 6"/></svg>Explore GitHub</button>
+<button data-open="upload"><svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>Import report</button>
+</div></div>
 </section>
-<div class="layout">
+<p id="status" role="status" hidden></p>
 <article id="report"></article>
-<aside><div class="cap">Report history <span id="count"></span></div><input id="filter" type="search" aria-label="Search history" placeholder="Search reports"><nav id="history"></nav></aside>
-</div>
 </main>
-<dialog id="scan"><button class="close" aria-label="Close">×</button><h2>Run checks</h2>
-<button class="option" id="check">Security regression test <span>Built-in samples only · Python, JavaScript and TypeScript</span></button>
-<button class="option" id="live">Code quality · {{ repository }} <span>Local files · Python, JavaScript and TypeScript</span></button></dialog>
-<dialog id="github"><button class="close" aria-label="Close">×</button><h2>GitHub repository</h2>
-<p>Clone the default branch temporarily to count tracked files. No project code runs.</p>
-<form id="lookup"><input type="url" required id="url" aria-label="GitHub repository URL" placeholder="https://github.com/owner/repository"><div class="actions"><button class="primary" value="clone">Clone &amp; inspect</button><button value="metadata">Language shares</button></div></form><div id="languages" role="status"></div></dialog>
-<dialog id="upload"><button class="close" aria-label="Close">×</button><h2>Import report</h2><p>CodeQL SARIF or combined GuardPost JSON · 16 MB max</p>
-<form id="import"><input id="file" type="file" accept=".sarif,.json" required><button class="primary">Import</button></form><p id="error" role="alert"></p></dialog>
+<dialog id="archive" aria-labelledby="historyTitle">
+<button class="close" aria-label="Close">×</button><h2 id="historyTitle">Report history <span id="count"></span></h2>
+<input id="filter" type="search" aria-label="Search history" placeholder="Search reports" autofocus>
+<nav id="history"></nav>
+</dialog>
+<dialog id="scan" aria-labelledby="scanTitle"><button class="close" aria-label="Close">×</button><h2 id="scanTitle">What do you want to check?</h2>
+<button class="option" id="inventory">Detect languages<span>Count source files in {{ repository }} without running a scan.</span></button>
+<div id="localCounts" role="status"></div>
+<button class="option" id="live">Check code quality<span>Local folder · {{ repository }}<br>Review Python, JavaScript and TypeScript files.</span></button>
+<button class="option" id="examples">View language checks<span>Open the last combined report for the built-in language samples.</span></button>
+<button class="option" id="check">Try the security demo<span>Run CodeQL on built-in examples. Your repository stays untouched.</span></button>
+</dialog>
+<dialog id="github" aria-labelledby="githubTitle"><button class="close" aria-label="Close">×</button><h2 id="githubTitle">Explore a GitHub repository</h2>
+<p>Count files or see the language breakdown. This does not run a security scan.</p>
+<form id="lookup"><label for="url">Repository URL</label><input type="url" required id="url" placeholder="https://github.com/owner/repository"><div class="actions"><button class="primary" value="clone">Count files</button><button value="metadata">View languages</button></div></form><div id="languages" role="status"></div></dialog>
+<dialog id="upload" aria-labelledby="uploadTitle"><button class="close" aria-label="Close">×</button><h2 id="uploadTitle">Import a report</h2><p>Choose reports from the same repository and revision. Combined size limit is 16 MB.</p>
+<form id="import">
+<label for="file">CodeQL reports</label>
+<input id="file" type="file" multiple accept=".sarif,.json" required>
+<label for="baseline">GuardPost results (optional)</label>
+<input id="baseline" type="file" accept=".sarif,.json">
+<p>Use SARIF or a JSON list of findings. A combined JSON request can also be opened on its own.</p>
+<button class="primary">Create report</button>
+</form><p id="error" role="alert"></p></dialog>
 </body></html>

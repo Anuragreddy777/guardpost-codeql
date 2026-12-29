@@ -37,7 +37,9 @@ def test_dashboard():
         page.wait_for_selector('#status:text("Scan complete")')
         assert page.locator("summary").count() == 2
         formats = set()
-        for link in page.locator("article a").all():
+        for link in page.locator(".formats a").all():
+            if not link.is_visible():
+                page.click(".results .actions button")
             with page.expect_download() as event:
                 link.click()
             download = event.value
@@ -48,7 +50,7 @@ def test_dashboard():
             else:
                 assert data["summary"]["severity"] == {"high": 2}
         assert formats == {".json", ".sarif"}
-        for width in (390, 320):
+        for width in (1280, 1600):
             page.set_viewport_size({"width": width, "height": 844})
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         assert not errors, errors

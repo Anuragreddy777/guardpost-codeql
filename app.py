@@ -10,7 +10,8 @@ from contextlib import closing
 from uuid import uuid4
 
 from flask import Flask, abort, jsonify, request, render_template
-from guardpost.reports import consolidate
+from guardpost.inventory import inventory
+from guardpost.reports import consolidate, merge_reports
 
 
 def create_app(database="reports.sqlite3", repository=None):
@@ -43,6 +44,12 @@ def create_app(database="reports.sqlite3", repository=None):
         if request.headers.get("Origin") not in (None, request.host_url.rstrip("/")):
             abort(403)
 
+    @app.get("/api/inventory")
+    def local_inventory():
+        result = inventory(root)
+        return {"repository": root.name, "languages": result["languages"],
+                "total_files": result["total_files"], "unreadable": len(result["unreadable"])}
+
     @app.post("/api/github/clone")
     @app.post("/api/github")
     def github():
@@ -68,6 +75,27 @@ def create_app(database="reports.sqlite3", repository=None):
         except OSError:
             return {"error": "GitHub unavailable. Check repository visibility and rate limits."}, 502
 
+    @app.post("/api/examples")
+    def examples():
+        if request.get_json() != {}:
+            return {"error": "Only the bundled example results can be opened."}, 400
+        folder = Path(__file__).parent / "reports/examples"
+        try:
+            coverage = json.loads((folder / "coverage.json").read_text(encoding="utf-8"))
+            sarif = json.loads((folder / "codeql.sarif").read_text(encoding="utf-8"))
+            completed = [key for key, item in coverage.items() if isinstance(item, dict)]
+            if not completed or len(completed) != len(sarif["runs"]) or any(
+                "findings" not in coverage[key] for key in completed
+            ):
+                return {"error": "The example reports are still being generated."}, 409
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            return {"error": "Generate the fixed reports with python -m guardpost.examples first."}, 404
+        return save({"sarif": sarif}, {
+            "status": "partial" if len(completed) != len(coverage) else "completed",
+            "repository": "Language samples", "source": "fixed samples",
+            "suite": "Security extended", "coverage": coverage,
+        })
+
     @app.post("/api/live")
     @app.post("/api/check")
     def live():
@@ -92,17 +120,24 @@ def create_app(database="reports.sqlite3", repository=None):
 
     @app.post("/api/scans")
     def submit():
-        return save(request.get_json(), {})
+        data = request.get_json()
+        if isinstance(data, dict) and data.get("version") == "2.1.0" and "runs" in data:
+            data = {"sarif": data}
+        return save(data, {})
 
     def save(data, metadata):
         try:
+            if isinstance(data, dict) and "reports" in data:
+                if "sarif" in data:
+                    raise ValueError
+                data["sarif"] = merge_reports(data["reports"])
             report = consolidate(data)
             report.update(metadata)
             report["scan_id"] = uid = uuid4().hex
             params = (uid, report["summary"]["total"], json.dumps(report, allow_nan=False),
                       json.dumps(data["sarif"], allow_nan=False))
         except (TypeError, KeyError, AttributeError, ValueError, OverflowError):
-            return {"error": "Expected CodeQL SARIF and optional normalized GuardPost findings"}, 400
+            return {"error": "Use successful CodeQL SARIF 2.1.0 runs from one revision and an optional GuardPost SARIF or finding list."}, 400
         query("INSERT INTO reports(id,total,report,sarif) VALUES(?,?,?,?)", params)
         return report, 201
 
@@ -135,5 +170,5 @@ def create_app(database="reports.sqlite3", repository=None):
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument("--repo", type=Path, help="Trusted local Python working tree")
+    parser.add_argument("--repo", type=Path, help="Trusted local working tree")
     create_app(repository=parser.parse_args().repo).run(host="127.0.0.1", port=51873)

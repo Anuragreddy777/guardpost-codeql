@@ -1,0 +1,186 @@
+{
+  "status": "partial",
+  "findings": [
+    {
+      "rule": "py/request-without-cert-validation",
+      "file": "example.py",
+      "line": 4,
+      "severity": "high",
+      "evidence": {
+        "codeql": [
+          {
+            "rule": "py/request-without-cert-validation",
+            "file": "example.py",
+            "line": 4,
+            "message": "This request may run without certificate validation because [it is disabled](1).",
+            "severity": "high",
+            "recommendation": "Keep certificate validation enabled. Supply a trusted CA bundle when needed.",
+            "documentation": null,
+            "tags": [
+              "security",
+              "external/cwe/cwe-295"
+            ],
+            "run": 1,
+            "code_flows": 0
+          }
+        ],
+        "guardpost": [
+          {
+            "rule": "py/request-without-cert-validation",
+            "file": "example.py",
+            "line": 4,
+            "severity": "medium",
+            "message": "Synthetic GuardPost match for the Python certificate check."
+          }
+        ]
+      },
+      "language": "Python",
+      "recommendation": "Keep certificate validation enabled. Supply a trusted CA bundle when needed.",
+      "cwe": [
+        "CWE-295"
+      ]
+    },
+    {
+      "rule": "js/disabling-certificate-validation",
+      "file": "example.js",
+      "line": 2,
+      "severity": "high",
+      "evidence": {
+        "codeql": [
+          {
+            "rule": "js/disabling-certificate-validation",
+            "file": "example.js",
+            "line": 2,
+            "message": "Disabling certificate validation is strongly discouraged.",
+            "severity": "high",
+            "recommendation": "Enable TLS certificate validation and configure a trusted CA for private certificates.",
+            "documentation": null,
+            "tags": [
+              "security",
+              "external/cwe/cwe-295",
+              "external/cwe/cwe-297"
+            ],
+            "run": 2,
+            "code_flows": 0
+          }
+        ]
+      },
+      "language": "JavaScript",
+      "recommendation": "Enable TLS certificate validation and configure a trusted CA for private certificates.",
+      "cwe": [
+        "CWE-295",
+        "CWE-297"
+      ]
+    },
+    {
+      "rule": "demo/documentation",
+      "file": "label.ts",
+      "line": 1,
+      "severity": "low",
+      "evidence": {
+        "guardpost": [
+          {
+            "rule": "demo/documentation",
+            "file": "label.ts",
+            "line": 1,
+            "severity": "low",
+            "message": "Synthetic example of a finding reported only by GuardPost.",
+            "recommendation": "Document the example label."
+          }
+        ]
+      },
+      "language": "TypeScript",
+      "recommendation": "Document the example label.",
+      "cwe": []
+    }
+  ],
+  "codeql_runs": 9,
+  "provenance": {},
+  "findings_by_language": {
+    "Python": 1,
+    "JavaScript": 1,
+    "TypeScript": 1
+  },
+  "summary": {
+    "total": 3,
+    "severity": {
+      "high": 2,
+      "low": 1
+    }
+  },
+  "comparison": {
+    "both": 1,
+    "codeql_only": 1,
+    "guardpost_only": 1
+  },
+  "source": "fixed samples",
+  "baseline": "Synthetic GuardPost example",
+  "coverage": {
+    "swift": "Not run on Windows",
+    "python": {
+      "files": [
+        "example.py"
+      ],
+      "findings": 1,
+      "diagnostic_warnings": 0
+    },
+    "javascript": {
+      "files": [
+        "example.js",
+        "label.ts"
+      ],
+      "findings": 1,
+      "diagnostic_warnings": 0
+    },
+    "java": {
+      "files": [
+        "Hello.java"
+      ],
+      "findings": 0,
+      "diagnostic_warnings": 0
+    },
+    "csharp": {
+      "files": [
+        "Hello.cs"
+      ],
+      "findings": 0,
+      "diagnostic_warnings": 0
+    },
+    "cpp": {
+      "files": [
+        "hello.cpp",
+        "hello.c"
+      ],
+      "findings": 0,
+      "diagnostic_warnings": 0
+    },
+    "kotlin": {
+      "files": [
+        "Hello.kt"
+      ],
+      "findings": 0,
+      "diagnostic_warnings": 0
+    },
+    "ruby": {
+      "files": [
+        "hello.rb"
+      ],
+      "findings": 0,
+      "diagnostic_warnings": 0
+    },
+    "go": {
+      "files": [
+        "hello.go"
+      ],
+      "findings": 0,
+      "diagnostic_warnings": 0
+    },
+    "rust": {
+      "files": [
+        "lib.rs"
+      ],
+      "findings": 0,
+      "diagnostic_warnings": 0
+    }
+  }
+}

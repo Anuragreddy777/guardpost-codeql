@@ -32,39 +32,33 @@ function historyList() {
     button.setAttribute('aria-current', String(row.scan_id === selected));
     add(button,'small',stamp(row)+' · '+row.total+' finding'+(row.total===1?'':'s'));
     button.onclick = async () => {
-      try { render(await api('scans/'+row.scan_id)); $('project').scrollIntoView({block:'nearest'}); }
-      catch(e) { status(e.message); }
+      try {
+        render(await api('scans/'+row.scan_id));
+        $('archive').close();
+        window.scrollTo(0,0);
+      }
+      catch(e) { $('archive').close(); status(e.message); }
     };
   }
   if (!nav.children.length) add(nav,'p','No matching reports');
 }
-function drawTerrain() {
-  const svg=$('terrain');
-  const ns='http://www.w3.org/2000/svg';
-  // Project a regular grid onto three overlapping hills.
-  function point(i,j) {
-    const x=i*8 + j*2.8-185;
-    const hill=(a,b,w,h)=>Math.exp(-(((x-a)/w)**2+((j-b)/h)**2));
-    const y=71+j*3.4-102*hill(408,17,112,16)-74*hill(198,38,109,13)
-      -91*hill(615,43,103,20)+8*Math.sin(x/55+j/12);
-    return x.toFixed(1)+','+y.toFixed(1);
-  }
-  for(const cross of [false,true]) {
-    for(let n=0;n<=(cross?108:60);n++) {
-      const path=document.createElementNS(ns,'polyline');
-      path.setAttribute('points',Array.from({length:cross?61:109},(_,m)=>cross?point(n,m):point(m,n)).join(' '));
-      path.setAttribute('stroke',cross?'#73c5fb':n<28?'#80f9dc':'#72aaff');
-      path.setAttribute('opacity',cross?'.26':'.74');
-      svg.append(path);
-    }
+function drawRibbon() {
+  const ribbon=$('ribbon');
+  for(let i=0;i<64;i++){
+    const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d', 'M-10 '+(260-i*1.3)+' C220 '+(310-i*6)+' 235 '+(15+i*5)+' 410 '+(98+i*2)+' S610 '+(235-i*5)+' 690 '+(28+i*2));
+    path.setAttribute('opacity',.24+.4*Math.sin(i/64*Math.PI));
+    ribbon.append(path);
   }
 }
-drawTerrain();
+drawRibbon();
 function banner(report,row) {
   const git=report.source==='git';
-  const sample=report.repository==='Security samples';
+  const sample=report.repository==='Security samples' || report.source==='fixed samples';
   $('scope').textContent=git?report.owner+'  /  '+report.visibility+' repository':
     sample?'Regression test  /  Built-in samples':report.repository?'Local folder':'Imported evidence';
+  if (git) $('url').placeholder='https://github.com/'+report.owner+'/'+report.repository;
+  if (git && !$('url').value) $('url').value=$('url').placeholder;
   $('project').textContent=report.repository || 'Imported report';
   const revision=$('revision');
   revision.replaceChildren();
@@ -95,13 +89,14 @@ function overview(box,report) {
     add(security,'p',disabled?'GitHub reported code scanning was off when checked.':'Security findings are unavailable for this revision.');
   }
   const quality=add(panels,'div','','panel');
+  panels.prepend(quality);
   add(quality,'div','Code quality','label');
   add(quality,'h3',report.summary.total+' finding'+(report.summary.total===1?'':'s'));
   const entries=Object.entries(report.languages).sort((a,b)=>b[1]-a[1]);
   const files=entries.reduce((sum,[,n])=>sum+n,0);
   add(quality,'p',files+' source files · '+entries.length+' languages');
   const langs=add(panels,'div','','panel languages');
-  add(langs,'div','Source mix','label');
+  add(langs,'div','Files by language','label');
   const bar=add(langs,'div','','segments');
   const legend=add(langs,'div','','legend');
   for(const [name,n] of entries){
@@ -121,18 +116,60 @@ function render(report) {
   const body=add(box,'section','','results');
   const heading=add(body,'div','','row');
   const quality=report.suite?.toLowerCase().includes('quality');
-  const sample=report.repository==='Security samples';
+  const sample=report.repository==='Security samples' || report.source==='fixed samples';
   add(heading,'h2',quality?'Quality findings':sample?'Sample findings':'Imported findings');
   const downloads=add(heading,'div','','actions');
+  const exportButton=add(downloads,'button','Download ↓');
+  exportButton.setAttribute('aria-expanded','false');
+  const choices=add(downloads,'div','','formats');
+  choices.hidden=true;
+  exportButton.onclick=()=>{
+    choices.hidden=!choices.hidden;
+    exportButton.setAttribute('aria-expanded',String(!choices.hidden));
+  };
+  downloads.onfocusout=e=>{
+    if(!downloads.contains(e.relatedTarget)){
+      choices.hidden=true;
+      exportButton.setAttribute('aria-expanded','false');
+    }
+  };
+  downloads.onkeydown=e=>{
+    if(e.key==='Escape') {
+      choices.hidden=true;
+      exportButton.setAttribute('aria-expanded','false');
+      exportButton.focus();
+    }
+  };
   for(const type of ['json','sarif']){
-    const link=add(downloads,'a','↓ '+type.toUpperCase());
+    const link=add(choices,'a',type.toUpperCase());
     link.href='/api/scans/'+selected+'/report/'+type;
   }
   if(sample) add(body,'p','These findings belong to built-in test files only.','notice');
+  if(sample && report.coverage){
+    const labels={cpp:'C / C++', csharp:'C# / .NET', javascript:'JavaScript / TypeScript',
+      kotlin:'Kotlin', python:'Python', go:'Go', java:'Java', rust:'Rust', ruby:'Ruby', swift:'Swift'};
+    const checks=Object.entries(report.coverage);
+    const completed=checks.filter(([,v])=>v && typeof v==='object');
+    const grid=add(body,'section','','coverage');
+    add(grid,'h3',completed.length+' of '+checks.length+' language groups checked');
+    for(const [key,info] of checks){
+      const line=add(grid,'div','','measure');
+      add(line,'span',labels[key] || key);
+      const result=typeof info==='string' ? info :
+        info.files.length+' file'+(info.files.length===1?'':'s')+' · '+info.findings+' finding'+(info.findings===1?'':'s');
+      add(line,'small',result);
+    }
+  }
   if(!git && report.languages) add(body,'p',Object.keys(report.languages).join(' · '),'notice');
+  if(report.status==='imported' && report.codeql_runs) {
+    const langs=Object.entries(report.findings_by_language).map(([lang,count])=>lang+' '+count);
+    add(body,'p',report.codeql_runs+' CodeQL run(s) · '+report.summary.total+' unique findings','notice');
+    if(langs.length) add(body,'p','Findings by language · '+langs.join(' · '),'notice');
+  }
   const c=report.comparison;
   if(c) add(body,'p',c.both+' shared · '+c.codeql_only+' CodeQL only · '+c.guardpost_only+' GuardPost only');
   const controls=add(body,'div','','controls');
+  controls.hidden=report.findings.length<3;
   const search=add(controls,'input');
   search.type='search';
   search.placeholder='Filter by rule or file';
@@ -154,17 +191,24 @@ function render(report) {
     if(!matched.length) add(list,'p',report.findings.length?'No matching findings.':'No findings reported by this suite.','notice');
     for(const f of matched.sort((a,b)=>order.indexOf(a.severity)-order.indexOf(b.severity))) {
       const details=add(list,'details');
+      details.open=report.findings.length===1;
       const line=add(details,'summary');
       add(line,'em',f.severity,f.severity);
       const title=f.rule.split('/').pop().replaceAll('-',' ');
       add(line,'span',title.charAt(0).toUpperCase()+title.slice(1));
       add(line,'code',(f.file||'No location')+(f.line?':'+f.line:''));
-      add(details,'code',f.rule);
+
       if(git && f.file==='samples/demo/greeting.py' && f.rule==='py/unused-import')
         add(details,'p','This unused import is intentional. The regression test removes it and checks that the finding disappears.');
       for(const [source,entries] of Object.entries(f.evidence)) for(const item of entries) {
         add(details,'p',(source==='codeql'?'CodeQL':'GuardPost')+' · '+item.message.replace(/\[([^\]]+)\]\(\d+\)/g,'$1'));
-        if(item.recommendation) add(details,'p',item.recommendation);
+        if(item.code_flows) add(details,'p','Reported data flows: '+item.code_flows);
+      }
+      if(f.cwe?.length) add(details,'p',f.cwe.join(' · '));
+      if(f.recommendation) add(details,'p','Recommendation: '+f.recommendation);
+      else if(!git) {
+        const legacy=Object.values(f.evidence).flat().find(item=>item.recommendation);
+        add(details,'p',legacy?.recommendation || 'No recommendation supplied.');
       }
     }
   }
@@ -181,7 +225,15 @@ async function refresh(report) {
   else { $('project').textContent='No reports yet';historyList(); $('report').textContent='Run a scan or import a report to see findings.'; }
 }
 $('filter').oninput=historyList;
-document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>$(b.dataset.open).showModal());
+document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{
+  const dialog=$(b.dataset.open);
+  if(dialog.id==='archive') {
+    $('filter').value='';
+    historyList();
+  }
+  if(dialog.id==='upload') $('error').textContent='';
+  dialog.showModal();
+});
 document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 function breakdown(panel, label, values, format) {
   const entries = Object.entries(values).sort((a,b)=>b[1]-a[1]);
@@ -225,25 +277,67 @@ $('url').oninput=()=> $('languages').replaceChildren();
 $('import').onsubmit=async e=>{
   e.preventDefault();
   try {
-    const file=$('file').files[0];
-    if(file.size>16777216) throw Error('Choose a report under 16 MB.');
-    const data=JSON.parse(await file.text());
-    const result=await api('scans',data.runs?{sarif:data}:data);
+    const files=[...$('file').files];
+    const baseline=$('baseline').files[0];
+    const size=files.reduce((sum,f)=>sum+f.size,baseline?.size||0);
+    if(size>16777216) throw Error('Select reports under 16 MB in total.');
+    async function read(file) {
+      try {return JSON.parse((await file.text()).replace(/^\uFEFF/,''));}
+      catch {throw Error('Invalid JSON in '+file.name);}
+    }
+    const documents=await Promise.all(files.map(read));
+    const combined=documents.find(d=>d?.sarif || d?.reports);
+    if(combined && (files.length!==1 || baseline)) throw Error('Open a combined JSON request on its own.');
+    const data=combined || {reports:documents};
+    if(baseline) data.guardpost=await read(baseline);
+    const result=await api('scans',data);
     $('upload').close();
+    e.target.reset();
+    status('Report imported.');
     await refresh(result);
   } catch(e) { $('error').textContent=e.message; }
+};
+$('inventory').onclick=async()=>{
+  const panel=$('localCounts');
+  panel.textContent='Counting files…';
+  try {
+    const data=await api('inventory');
+    panel.replaceChildren();
+    breakdown(panel,data.total_files+' recognized source files',data.languages,String);
+    if(!data.total_files) add(panel,'p','No recognized source files.');
+    if(data.unreadable) add(panel,'p',data.unreadable+' folders could not be read.');
+  } catch(e) {panel.textContent=e.message;}
+};
+$('examples').onclick=async()=>{
+  $('examples').disabled=true;
+  try {
+    await refresh(await api('examples',{}));
+    $('scan').close();
+    status('Loaded the last language checks. No new scan was run.');
+  } catch(e) { $('localCounts').textContent=e.message; }
+  finally { $('examples').disabled=false; }
 };
 for(const action of ['live','check']) $(action).onclick=async()=>{
   $('scan').close();
   $('live').disabled=$('check').disabled=true;
-  status('Running CodeQL locally. This may take several minutes.');
+  const started=Date.now();
+  const label=action==='check'?'Checking security samples':'Checking local code quality';
+  const tick=()=>status(label+' · '+Math.floor((Date.now()-started)/1000)+'s elapsed');
+  $('status').classList.add('busy');
+  tick();
+  const timer=setInterval(tick,1000);
   try {
     await refresh(await api(action,{}));
     status('Scan complete. Report saved.');
   } catch(e) {status(e.message);}
-  finally { $('live').disabled=$('check').disabled=false; }
+  finally {
+    clearInterval(timer);
+    $('status').classList.remove('busy');
+    $('live').disabled=$('check').disabled=false;
+  }
 };
 api('health').then(h=>{
+  $('live').disabled=$('check').disabled=!h.codeql;
   $('health').textContent=h.codeql?'CodeQL ready':'CodeQL unavailable';
   if(h.codeql) $('health').className='ready';
 });
